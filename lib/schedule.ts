@@ -1,6 +1,8 @@
 import { and, asc, eq, gte, inArray, lte, or } from "drizzle-orm";
 import {
   db,
+  drivers,
+  medics,
   pitches,
   settings as settingsTable,
   slotGameDetails,
@@ -10,6 +12,7 @@ import {
   teamCoaches,
   teams as teamsTable,
 } from "@/lib/db";
+import { assignedStaffForGame } from "@/lib/game-staff";
 import { effectiveDepartureTime } from "@/lib/game-logistics";
 import { SUBDIVISION_SHORT, trainingEndClock } from "@/lib/pitch-rules";
 import { applyCoachLabels, coachFullNameByTeam, sortTeamsByAge } from "@/lib/team-labels";
@@ -44,7 +47,12 @@ function toSlotDTO(slot: {
   };
 }
 
-export async function getWeekData(weekParam?: string | null): Promise<WeekData> {
+export async function getWeekData(
+  weekParam?: string | null,
+  options?: { includeLogistics?: boolean },
+): Promise<WeekData> {
+  // Medic and driver names are for a signed-in manager only. The public page and TV omit them.
+  const includeLogistics = options?.includeLogistics === true;
   const weekStart = resolveWeekStart(weekParam);
   const dates = weekDates(weekStart);
 
@@ -96,6 +104,29 @@ export async function getWeekData(weekParam?: string | null): Promise<WeekData> 
     ? await db.select({ id: pitches.id, nameHe: pitches.nameHe }).from(pitches).where(inArray(pitches.id, pitchIds))
     : [];
   const pitchNameById = new Map(pitchRows.map((row) => [row.id, row.nameHe]));
+  const medicById = new Map<number, { name: string; phone: string | null }>();
+  const driverById = new Map<number, { name: string; phone: string | null }>();
+  if (includeLogistics) {
+    const medicIds = [...new Set(gameRows.map((row) => row.medicId).filter((id): id is number => id != null))];
+    const driverIds = [...new Set(gameRows.map((row) => row.driverId).filter((id): id is number => id != null))];
+    // Names and phones only. Identity numbers stay in the bank tables and are not selected.
+    const [medicRows, driverRows] = await Promise.all([
+      medicIds.length
+        ? db
+            .select({ id: medics.id, name: medics.name, phone: medics.phone })
+            .from(medics)
+            .where(inArray(medics.id, medicIds))
+        : Promise.resolve([]),
+      driverIds.length
+        ? db
+            .select({ id: drivers.id, name: drivers.name, phone: drivers.phone })
+            .from(drivers)
+            .where(inArray(drivers.id, driverIds))
+        : Promise.resolve([]),
+    ]);
+    for (const row of medicRows) medicById.set(row.id, { name: row.name, phone: row.phone });
+    for (const row of driverRows) driverById.set(row.id, { name: row.name, phone: row.phone });
+  }
   const placeBySlot = new Map(
     trainingRows
       .filter((row) => row.subdivisionCode && row.subdivisionCode !== "whole")
@@ -126,6 +157,7 @@ export async function getWeekData(weekParam?: string | null): Promise<WeekData> 
         departureTime: effectiveDepartureTime(game?.manualDepartureTime, game?.departureTime),
         pitchName: slot.type === "home_game" && game?.pitchId ? (pitchNameById.get(game.pitchId) ?? null) : null,
         medicName: game?.medicName ?? null,
+        ...(includeLogistics ? assignedStaffForGame(game, medicById, driverById) : {}),
         durationMinutes,
         rotationTemplateId: training?.rotationTemplateId ?? null,
         endTime: trainingEndClock(slot.startTime, durationMinutes),

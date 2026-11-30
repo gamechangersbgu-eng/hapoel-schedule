@@ -25,4 +25,8 @@ test("today from another week opens the current week and selects today", () => {
     week: "2026-11-22",
     href: "/?week=2026-11-22&day=2026-11-22",
   });
+
+  const admin = todayJump("2026-11-29", "2026-11-27", "/admin");
+  assert.equal(admin.kind, "navigate");
+  if (admin.kind === "navigate") assert.equal(admin.href, "/admin?week=2026-11-22&day=2026-11-27");
 });

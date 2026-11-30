@@ -26,6 +26,7 @@ type AdminProps = {
     copied?: string;
     saved?: string;
     skipped?: string;
+    day?: string;
   }>;
 };
 
@@ -34,7 +35,7 @@ export default async function AdminPage({ searchParams }: AdminProps) {
   const canEdit = canEditSchedule(user.role);
   const params = await searchParams;
   const [data, revision, rotations, opponents] = await Promise.all([
-    getWeekData(params.week),
+    getWeekData(params.week, { includeLogistics: true }),
     getScheduleRevision(),
     loadRotations(),
     listOpponentClubs(),
@@ -76,8 +77,11 @@ export default async function AdminPage({ searchParams }: AdminProps) {
       <ScheduleView
         data={data}
         editable={canEdit}
+        managerView
+        showGameStaff
         canScheduleTrainings={canScheduleTrainings(user.role)}
         message={message}
+        focusDay={params.day && /^\d{4}-\d{2}-\d{2}$/.test(params.day) ? params.day : undefined}
       />
       {canEdit && selectedTeam && selectedDate ? (
         <EditSlotForm

@@ -1,15 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { copyPreviousWeekForm } from "@/app/actions";
+import { AdminDayView } from "@/components/AdminDayView";
 import { NotifyTeamToggle } from "@/components/NotifyTeamToggle";
+import { ScheduleViewModeToggle } from "@/components/ScheduleViewModeToggle";
 import { TRAINING_SCHEDULE_DENIED } from "@/lib/roles";
 import { NOTIFY_TEAM_FIELD } from "@/lib/training-notify";
 import { Legend } from "@/components/Legend";
 import { TeamFilter } from "@/components/TeamFilter";
 import { TeamWeek } from "@/components/TeamWeek";
 import { readTeamSelection, saveTeamSelection } from "@/lib/team-selection";
+import {
+  readStoredScheduleView,
+  writeStoredScheduleView,
+  type ScheduleViewMode,
+} from "@/lib/schedule-view";
 import { ScheduleGrid } from "@/components/ScheduleGrid";
 import type { WeekData } from "@/lib/types";
 
@@ -21,6 +28,10 @@ type ScheduleViewProps = {
   canScheduleTrainings?: boolean;
   /** Phone view opens on this day when it belongs to the loaded week. */
   focusDay?: string;
+  /** Signed-in manager on /admin (owner, admin, physio, coach). Not the public page. */
+  managerView?: boolean;
+  /** Home and away games show the assigned medic and driver. Manager schedule only. */
+  showGameStaff?: boolean;
 };
 
 export function ScheduleView({
@@ -29,8 +40,27 @@ export function ScheduleView({
   message,
   canScheduleTrainings = false,
   focusDay,
+  managerView = false,
+  showGameStaff = false,
 }: ScheduleViewProps) {
-  const scope = editable ? "admin" : "public";
+  const scope = managerView || editable ? "admin" : "public";
+  const [mode, setMode] = useState<ScheduleViewMode>("week");
+  const modeTouched = useRef(false);
+  useEffect(() => {
+    if (!managerView || modeTouched.current) return;
+    const mobile = window.matchMedia("(max-width: 767px)").matches;
+    // Browser-only preference. The first paint is the week so server HTML matches.
+    setMode(readStoredScheduleView(window.localStorage, mobile));
+  }, [managerView]);
+  function chooseMode(next: ScheduleViewMode) {
+    modeTouched.current = true;
+    setMode(next);
+    try {
+      writeStoredScheduleView(window.localStorage, next);
+    } catch {
+      /* the choice lasts for this visit */
+    }
+  }
   /** null = all teams. Remembered in this browser (shared with the phone view on the public page). */
   const [selected, setSelected] = useState<number[] | null>(null);
   useEffect(() => {
@@ -48,13 +78,25 @@ export function ScheduleView({
   }, [data.teams, selected]);
 
   const isEmpty = data.slots.length === 0;
+  const showWeek = !managerView || mode === "week";
+  const managerChrome = managerView || editable;
 
   return (
     <div className="mx-auto flex max-w-[1400px] flex-col gap-3 px-3 py-4 sm:px-5">
+      {managerView ? (
+        <div className="no-print flex flex-wrap items-center justify-between gap-2">
+          <ScheduleViewModeToggle mode={mode} onChange={chooseMode} />
+          {mode === "week" ? (
+            <p className="text-xs font-bold text-[#5c0814] md:hidden dark:text-[#5c0814]">
+              גלול לצדדים כדי לראות את כל ימי השבוע
+            </p>
+          ) : null}
+        </div>
+      ) : null}
       <div
-        className={`no-print relative z-30 flex-wrap items-center justify-between gap-3 ${editable ? "flex" : "hidden md:flex"}`}
+        className={`no-print relative z-30 flex-wrap items-center justify-between gap-3 ${managerChrome ? "flex" : "hidden md:flex"}`}
       >
-        <div className={`items-center gap-2 ${editable ? "flex" : "hidden md:flex"}`}>
+        <div className={`items-center gap-2 ${managerChrome ? "flex" : "hidden md:flex"}`}>
           <TeamFilter
             teams={data.teams.filter((team) => !team.isComments)}
             selected={selected}
@@ -104,7 +146,7 @@ export function ScheduleView({
       ) : null}
 
       {isEmpty ? (
-        <p className={`rounded-md ${editable ? "" : "hidden md:block"} border border-dashed border-[#c8102e] bg-white px-3 py-3 text-center text-sm font-medium text-zinc-600`}>
+        <p className={`rounded-md ${managerChrome ? "" : "hidden md:block"} border border-dashed border-[#c8102e] bg-white px-3 py-3 text-center text-sm font-medium text-zinc-600 dark:bg-white dark:text-zinc-700`}>
           אין אימונים בשבוע זה.
           {editable ? " לחצו על תא או העתיקו את השבוע הקודם." : ""}
         </p>
@@ -116,15 +158,28 @@ export function ScheduleView({
         </p>
       ) : null}
 
-      {editable ? null : (
+      {!managerView && !editable ? (
         <div className="md:hidden print:hidden">
           <TeamWeek data={data} focusDay={focusDay} />
         </div>
-      )}
+      ) : null}
+
+      {managerView && mode === "day" ? (
+        <div className="print:hidden">
+          <AdminDayView
+            key={`${data.weekStart}:${focusDay ?? ""}`}
+            data={data}
+            teams={teams}
+            editable={editable}
+            focusDay={focusDay}
+            showGameStaff={showGameStaff}
+          />
+        </div>
+      ) : null}
 
       <div
         className={`flex-col items-stretch gap-3 lg:flex-row lg:items-start ${
-          editable ? "flex" : "hidden md:flex print:flex"
+          managerView ? (showWeek ? "flex" : "hidden print:flex") : editable ? "flex" : "hidden md:flex print:flex"
         }`}
       >
         <div className="min-w-0 flex-1">
@@ -134,6 +189,7 @@ export function ScheduleView({
             slots={data.slots}
             editable={editable}
             weekStart={data.weekStart}
+            showGameStaff={showGameStaff}
           />
         </div>
         <Legend />

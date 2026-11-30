@@ -1,6 +1,6 @@
 "use client";
 
-import { DURATION_PRESETS, durationLabelHe, isOfficialDuration } from "@/lib/pitch-rules";
+import { DURATION_PRESETS, durationLabelHe } from "@/lib/pitch-rules";
 
 type DurationPickerProps = {
   value: number;

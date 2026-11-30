@@ -2,6 +2,8 @@
 
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { practiceGameDetail } from "@/components/display-utils";
+import { GameStaffLines } from "@/components/GameStaffLines";
+import { gameStaffText } from "@/lib/game-staff";
 import { homeGamePitchText } from "@/lib/game-logistics";
 import { getSlotType, isCampSlot, isPitchSlot } from "@/lib/slot-types";
 import type { SlotDTO, TeamDTO } from "@/lib/types";
@@ -13,6 +15,8 @@ type ScheduleGridProps = {
   slots: SlotDTO[];
   editable?: boolean;
   weekStart?: string;
+  /** Manager logins: print חובש and נהג on home and away games. */
+  showGameStaff?: boolean;
 };
 
 function campCovers(slot: SlotDTO, date: string) {
@@ -28,7 +32,15 @@ function kindLabel(type: string) {
   return isPitchSlot(type) ? `אימון · ${style.label}` : style.label;
 }
 
-function SlotChip({ slot, compact }: { slot: SlotDTO; compact?: boolean }) {
+function SlotChip({
+  slot,
+  compact,
+  showGameStaff,
+}: {
+  slot: SlotDTO;
+  compact?: boolean;
+  showGameStaff?: boolean;
+}) {
   const style = getSlotType(slot.type);
   const cancelled = slot.status === "cancelled";
   return (
@@ -42,27 +54,28 @@ function SlotChip({ slot, compact }: { slot: SlotDTO; compact?: boolean }) {
           : { background: style.bg, color: style.fg }
       }
     >
-      {cancelled ? <span className="text-[11px] font-black">בוטל</span> : null}
+      {cancelled ? <span className="text-[12px] font-black sm:text-[11px]">בוטל</span> : null}
       {slot.startTime ? (
         <span dir="ltr" className={`text-sm font-extrabold tabular-nums ${cancelled ? "line-through" : ""}`}>
           {slot.endTime ? `${slot.startTime}–${slot.endTime}` : slot.startTime}
         </span>
       ) : null}
       {slot.substituteName && !cancelled ? (
-        <span className="text-[10px] font-black">מחליף: {slot.substituteName}</span>
+        <span className="text-[12px] font-black sm:text-[11px]">מחליף: {slot.substituteName}</span>
       ) : null}
-      {cancelled && slot.statusNote ? <span className="text-[10px] font-bold">{slot.statusNote}</span> : null}
+      {cancelled && slot.statusNote ? <span className="text-[12px] font-bold sm:text-[11px]">{slot.statusNote}</span> : null}
       {kindLabel(slot.type) ? (
-        <span className="text-[11px] font-bold leading-tight">{kindLabel(slot.type)}</span>
+        <span className="text-[12px] font-bold leading-tight sm:text-[11px]">{kindLabel(slot.type)}</span>
       ) : null}
       {homeGamePitchText(slot) ? (
-        <span className="max-w-full break-words text-[10px] font-bold leading-tight">{homeGamePitchText(slot)}</span>
+        <span className="max-w-full break-words text-[12px] font-bold leading-tight sm:text-[11px]">{homeGamePitchText(slot)}</span>
       ) : null}
       {practiceGameDetail(slot) ? (
-        <span className="max-w-full break-words text-[10px] font-semibold leading-tight">{practiceGameDetail(slot)}</span>
+        <span className="max-w-full break-words text-[12px] font-semibold leading-tight sm:text-[11px]">{practiceGameDetail(slot)}</span>
       ) : null}
+      {showGameStaff ? <GameStaffLines slot={slot} tone="inherit" /> : null}
       {slot.note ? (
-        <span className="max-w-full break-words text-[10px] font-semibold leading-tight opacity-90">
+        <span className="max-w-full break-words text-[12px] font-semibold leading-tight opacity-90 sm:text-[11px]">
           {slot.note}
         </span>
       ) : null}
@@ -100,12 +113,14 @@ function TeamRow({
   slots,
   editable,
   weekStart,
+  showGameStaff,
 }: {
   team: TeamDTO;
   dates: string[];
   slots: SlotDTO[];
   editable?: boolean;
   weekStart?: string;
+  showGameStaff?: boolean;
 }) {
   const teamSlots = slots.filter((slot) => slot.teamId === team.id);
   const cells: ReactNode[] = [];
@@ -162,14 +177,20 @@ function TeamRow({
       (slot) => !isCampSlot(slot.type) && slot.date === date,
     );
 
+    const staff = showGameStaff
+      ? daySlots
+          .map((slot) => gameStaffText(slot))
+          .filter((line): line is string => Boolean(line))
+          .join(". ")
+      : "";
     cells.push(
-      <td key={`${team.id}-${date}`} className="bg-white p-0.5">
+      <td key={`${team.id}-${date}`} className="bg-white p-0.5 dark:bg-white">
         <CellLink
           href={hrefFor(date)}
-          label={`${daySlots.length ? "עריכת" : "הוספת"} אימון ${team.name}`}
+          label={`${daySlots.length ? "עריכת" : "הוספת"} אימון ${team.name}${staff ? `. ${staff}` : ""}`}
         >
           {daySlots.length === 0 ? (
-            <div className="flex min-h-[52px] items-center justify-center text-lg font-bold text-[#c8102e]/40">
+            <div className="flex min-h-[52px] items-center justify-center text-lg font-bold text-[#c8102e]/40 dark:text-[#c8102e]/50">
               {editable ? "+" : ""}
             </div>
           ) : (
@@ -179,6 +200,7 @@ function TeamRow({
                   key={slot.id}
                   slot={slot}
                   compact={daySlots.length > 1 || team.isComments}
+                  showGameStaff={showGameStaff}
                 />
               ))}
               {editable && !team.isComments ? (
@@ -195,8 +217,8 @@ function TeamRow({
   }
 
   return (
-    <tr className={team.isComments ? "bg-zinc-50" : undefined}>
-      <th data-comments={team.isComments ? "1" : undefined} className="team-col bg-[#f4e6e8] px-2 py-1 text-right text-[13px] font-bold text-[#5c0814]">
+    <tr className={team.isComments ? "bg-zinc-50 dark:bg-zinc-50" : undefined}>
+      <th data-comments={team.isComments ? "1" : undefined} className="team-col bg-[#f4e6e8] px-2 py-1 text-right text-[13px] font-bold text-[#5c0814] dark:bg-[#f4e6e8] dark:text-[#5c0814]">
         {team.name}
       </th>
       {cells}
@@ -264,26 +286,28 @@ export function ScheduleGrid({
   slots,
   editable,
   weekStart,
+  showGameStaff = false,
 }: ScheduleGridProps) {
   const { wrapRef, scrollRef, layout } = usePinnedColumn(teams.map((team) => team.id).join(","));
   return (
-    <div ref={wrapRef} className="relative">
+    <div ref={wrapRef} className="schedule-light relative">
     <div
       ref={scrollRef}
-      className={`schedule-scroll print-full rounded-lg border border-[#c8102e] bg-white shadow-sm ${
+      aria-label="לוח שבועי"
+      className={`schedule-scroll print-full rounded-lg border border-[#c8102e] bg-white shadow-sm dark:bg-white ${
         editable ? "schedule-editable" : ""
       } ${layout ? "has-pinned-col" : ""}`}
     >
       <table className="schedule-table">
         <thead>
           <tr>
-            <th className="team-col bg-[#8e0b20] px-2 py-2 text-right text-sm font-black text-white">
+            <th className="team-col bg-[#8e0b20] px-2 py-2 text-right text-sm font-black text-white dark:bg-[#8e0b20] dark:text-white">
               קבוצה
             </th>
             {dates.map((date, index) => (
               <th
                 key={date}
-                className="bg-[#8e0b20] px-1 py-2 text-center text-sm font-black text-white"
+                className="bg-[#8e0b20] px-1 py-2 text-center text-sm font-black text-white dark:bg-[#8e0b20] dark:text-white"
               >
                 <span className="block">{HEBREW_DAY_LETTERS[index]}</span>
                 <span className="block text-[11px] font-semibold text-white/85">
@@ -302,6 +326,7 @@ export function ScheduleGrid({
               slots={slots}
               editable={editable}
               weekStart={weekStart}
+              showGameStaff={showGameStaff}
             />
           ))}
         </tbody>
@@ -318,8 +343,8 @@ export function ScheduleGrid({
               key={row.key}
               className={`absolute inset-x-0 flex items-center px-2 text-right font-bold ${
                 row.head
-                  ? "rounded-tr-md bg-[#8e0b20] text-sm font-black text-white"
-                  : `${row.comments ? "bg-zinc-100" : "bg-[#f4e6e8]"} text-[13px] text-[#5c0814]`
+                  ? "rounded-tr-md bg-[#8e0b20] text-sm font-black text-white dark:bg-[#8e0b20] dark:text-white"
+                  : `${row.comments ? "bg-zinc-100 dark:bg-zinc-100" : "bg-[#f4e6e8] dark:bg-[#f4e6e8]"} text-[13px] text-[#5c0814] dark:text-[#5c0814]`
               }`}
               style={{ top: row.top, height: row.height }}
             >

@@ -138,10 +138,16 @@ export function EditSlotForm({
   const saveTouchesTraining =
     isTrainingScheduleType(slotType, { commentsRow: team.isComments }) || editingTraining;
 
-  useEffect(() => {
+  // Drop a stale series review when the slot inputs change, before the next paint.
+  const reviewResetKey = `${startTime}|${endTime}|${slotType}|${Number(repeat)}|${weekdays.join(",")}|${until}|${extraDates.join(",")}|${interval}`;
+  const [seenReviewKey, setSeenReviewKey] = useState(reviewResetKey);
+  if (seenReviewKey !== reviewResetKey) {
+    setSeenReviewKey(reviewResetKey);
     setReview(null);
+  }
+  useEffect(() => {
     allowSubmit.current = false;
-  }, [startTime, endTime, slotType, repeat, weekdays, until, extraDates, interval]);
+  }, [reviewResetKey]);
 
   function writeSeries(dates: string[], nextChoices: Record<string, SeriesChoice>) {
     if (seriesFlag.current) seriesFlag.current.value = "1";

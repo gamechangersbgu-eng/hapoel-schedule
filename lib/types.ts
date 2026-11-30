@@ -29,6 +29,15 @@ export type SlotDTO = {
   pitchName?: string | null;
   /** Practice game (משחק אימון): free-text medic. League games use the medic bank instead. */
   medicName?: string | null;
+  /**
+   * Manager schedule only. Medic from the bank (`slot_game_details.medic_id`).
+   * Absent on the public page and the TV board.
+   */
+  assignedMedicName?: string | null;
+  assignedMedicPhone?: string | null;
+  /** Manager schedule only. Driver from the bank (`slot_game_details.driver_id`). */
+  assignedDriverName?: string | null;
+  assignedDriverPhone?: string | null;
   /** Academy טורניר/ליגה. Absent or "training" is a normal session. */
   sessionKind?: "training" | "tournament" | null;
 };

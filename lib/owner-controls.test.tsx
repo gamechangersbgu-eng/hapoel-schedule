@@ -58,3 +58,20 @@ test("the mobile day row offers previous, today, and next", () => {
   );
   assert.match(current, /aria-current="date"/);
 });
+
+test("the manager day row keeps dark text on its light buttons", () => {
+  const html = renderToStaticMarkup(
+    createElement(MobileDayNav, {
+      dayTitle: "יום שישי",
+      dateLabel: "27.11",
+      onPrevious: () => {},
+      onToday: () => {},
+      onNext: () => {},
+      tone: "on-light",
+    }),
+  );
+  assert.match(html, /dark:text-\[#5c0814\]/);
+  assert.match(html, /dark:bg-\[#f4e6e8\]/);
+  assert.equal(html.includes("dark:text-white"), false);
+  assert.equal(html.includes("dark:bg-zinc-800"), false);
+});
