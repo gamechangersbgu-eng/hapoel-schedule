@@ -122,7 +122,7 @@ test("a player's default coach is the team's head coach", () => {
   assert.equal(defaultCoachForTeam(links, 9), null);
 });
 
-test("roles: managers keep everything, physio and coach get their own screens", () => {
+test("roles: managers keep injury access, physio and coach stay limited", () => {
   assert.equal(normalizeRole("owner"), "owner");
   assert.equal(normalizeRole("coach"), "coach");
   assert.equal(normalizeRole("something"), "admin", "old rows behave as before");
@@ -132,8 +132,8 @@ test("roles: managers keep everything, physio and coach get their own screens", 
   assert.equal(canSeeInjuryDetails("coach"), false);
   assert.equal(canEditInjuries("coach"), false);
   assert.equal(homePathForRole("admin"), "/admin");
-  assert.equal(homePathForRole("physio"), "/admin/physio");
-  assert.equal(homePathForRole("coach"), "/admin/injuries");
+  assert.equal(homePathForRole("physio"), "/admin");
+  assert.equal(homePathForRole("coach"), "/admin");
 });
 
 test("today is taken in Israel time", () => {

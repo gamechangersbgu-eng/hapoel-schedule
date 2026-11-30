@@ -9,8 +9,8 @@ import { getWeekData } from "@/lib/schedule";
 import { getScheduleRevision } from "@/lib/schedule-revision";
 import { AdminNav } from "@/components/AdminNav";
 import { AdminUserMenu } from "@/components/AdminUserMenu";
-import { requireAdmin } from "@/lib/auth";
-import { canScheduleTrainings } from "@/lib/roles";
+import { requireUser } from "@/lib/auth";
+import { canEditSchedule, canScheduleTrainings } from "@/lib/roles";
 
 export const dynamic = "force-dynamic";
 
@@ -30,7 +30,8 @@ type AdminProps = {
 };
 
 export default async function AdminPage({ searchParams }: AdminProps) {
-  const user = await requireAdmin();
+  const user = await requireUser();
+  const canEdit = canEditSchedule(user.role);
   const params = await searchParams;
   const [data, revision, rotations, opponents] = await Promise.all([
     getWeekData(params.week),
@@ -74,11 +75,11 @@ export default async function AdminPage({ searchParams }: AdminProps) {
       <AdminNav current="/admin" />
       <ScheduleView
         data={data}
-        editable
+        editable={canEdit}
         canScheduleTrainings={canScheduleTrainings(user.role)}
         message={message}
       />
-      {selectedTeam && selectedDate ? (
+      {canEdit && selectedTeam && selectedDate ? (
         <EditSlotForm
           key={`${selectedTeam.id}-${selectedDate}-${slotId ?? "new"}`}
           team={selectedTeam}

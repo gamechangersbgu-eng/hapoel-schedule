@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { adminUsers, db } from "@/lib/db";
 import { endSession, startSession } from "@/lib/auth";
 import { MIN_PASSWORD_LENGTH, hashPassword, verifyPassword } from "@/lib/password";
+import { normalizeRole, pathAfterLogin } from "@/lib/roles";
 import { isValidUsername, normalizeUsername } from "@/lib/username";
 
 function safeNext(value: FormDataEntryValue | null) {
@@ -32,7 +33,7 @@ export async function loginAction(formData: FormData) {
 
   await db.update(adminUsers).set({ lastLoginAt: new Date().toISOString() }).where(eq(adminUsers.id, user.id));
   await startSession(user);
-  redirect(user.mustChangePassword ? "/admin/account?first=1" : next);
+  redirect(pathAfterLogin(normalizeRole(user.role), { next, mustChangePassword: user.mustChangePassword }));
 }
 
 /** Only while there are no users at all: creates the first owner, protected by ADMIN_SETUP_CODE. */

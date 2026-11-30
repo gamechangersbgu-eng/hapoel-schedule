@@ -159,8 +159,8 @@ export default async function UsersPage({ searchParams }: Props) {
             <select name="role" className={field} defaultValue="admin">
               <option value="admin">מנהל: שיבוץ ועריכה</option>
               <option value="owner">מנהל ראשי: גם ניהול משתמשים</option>
-              <option value="physio">פיזיותרפיסט: מעקב פצועים וטיפולים</option>
-              <option value="coach">מאמן: סטטוס הפציעה של השחקנים שלו</option>
+              <option value="physio">פיזיותרפיסט: צפייה בלוח, מעקב פצועים וטיפולים</option>
+              <option value="coach">מאמן: צפייה בלוח וסטטוס הפציעה של השחקנים שלו</option>
             </select>
           </label>
           <label className="flex flex-col gap-1 text-sm font-bold sm:col-span-2">
