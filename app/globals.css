@@ -58,6 +58,15 @@ body {
      menus above it (team picker). */
   position: relative;
   isolation: isolate;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+}
+
+/* Manager week and day views sit on light cards. Lock the scheme so a phone in dark mode
+   does not restyle the controls, and keep ink dark on those cards (see .schedule-light). */
+.schedule-light {
+  color-scheme: light;
+  color: #1a1214;
 }
 
 .schedule-table {
@@ -102,8 +111,18 @@ body {
   background-color: #f4e6e8;
 }
 
-/* Admin schedule on a phone: keep the team names pinned to the right while the days scroll. */
+/* Admin schedule on a phone: keep the team names pinned to the right while the days scroll.
+   Day columns stay wide enough to read a game, a medic and a driver. */
 @media (max-width: 767px) {
+  .schedule-table {
+    min-width: 980px;
+  }
+
+  .schedule-table th:not(.team-col),
+  .schedule-table td {
+    min-width: 7.5rem;
+  }
+
   .schedule-editable td {
     position: relative;
     z-index: 0;

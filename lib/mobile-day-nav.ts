@@ -11,11 +11,12 @@ export type TodayJump =
 /**
  * Jump to today. The phone view keeps the loaded week when today is in it,
  * and otherwise opens the week that contains today with that day selected.
+ * `basePath` is "/" for the public page and "/admin" for a manager login.
  */
-export function todayJump(viewingWeekStart: string, today: string): TodayJump {
+export function todayJump(viewingWeekStart: string, today: string, basePath = "/"): TodayJump {
   const week = formatISODate(sundayOf(parseISODate(today)));
   if (viewingWeekStart === week) return { kind: "select", day: today };
-  return { kind: "navigate", day: today, week, href: `/?week=${week}&day=${today}` };
+  return { kind: "navigate", day: today, week, href: `${basePath}?week=${week}&day=${today}` };
 }
 
 export function scrollToDay(date: string) {

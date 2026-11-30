@@ -3,7 +3,7 @@
 // Booking dialog for the pitch board. Shows conflicts live while the admin fills it in;
 // the server checks the same rules again on save.
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { deleteBoardBooking, previewBoardSeries, saveBoardBooking } from "@/app/admin/pitches/actions";
 import { NotifyTeamField, NotifyTeamToggle } from "@/components/NotifyTeamToggle";
 import { QuarterHourSelect } from "@/components/QuarterHourSelect";
@@ -131,29 +131,34 @@ export function BookingForm({
     intervalDays: interval,
   });
   const seriesOn = repeat && !initial.slotId && occurrence.dates.length > 1;
-  const classified = useMemo(() => {
-    if (!teamId || !pitchId || !subdivisionCode || !/^\d{2}:\d{2}$/.test(startTime) || !duration) {
-      return { hard: [] as string[], conflicts: [] };
-    }
-    return classifyBooking(day, {
-      slotId: initial.slotId,
-      teamId,
-      pitchId,
-      subdivisionCode,
-      start: toMinutes(startTime),
-      durationMinutes: duration,
-      // The chosen substitute is checked again on save; here the form's last saved one is used.
-      substituteStaffId: status === "substitute" ? (initial.substituteStaffId ?? null) : null,
-      openHours,
-    });
-  }, [day, initial.slotId, initial.substituteStaffId, status, teamId, pitchId, subdivisionCode, startTime, duration, openHours]);
+  const classified =
+    !teamId || !pitchId || !subdivisionCode || !/^\d{2}:\d{2}$/.test(startTime) || !duration
+      ? { hard: [] as string[], conflicts: [] }
+      : classifyBooking(day, {
+          slotId: initial.slotId,
+          teamId,
+          pitchId,
+          subdivisionCode,
+          start: toMinutes(startTime),
+          durationMinutes: duration,
+          // The chosen substitute is checked again on save; here the form's last saved one is used.
+          substituteStaffId: status === "substitute" ? (initial.substituteStaffId ?? null) : null,
+          openHours,
+        });
   const problems = [...classified.hard, ...classified.conflicts.map((conflict) => conflict.summary)];
   const blocked = classified.hard.length > 0 || (classified.conflicts.length > 0 && !seriesOn);
 
-  useEffect(() => {
+  // Drop a stale series review when the booking inputs change. Done while rendering so the
+  // cleared review is what the user sees, instead of an effect after the paint.
+  const reviewResetKey = `${teamId}|${pitchId}|${subdivisionCode}|${startTime}|${duration}|${Number(repeat)}|${weekdays.join(",")}|${until}|${extraDates.join(",")}|${interval}`;
+  const [seenReviewKey, setSeenReviewKey] = useState(reviewResetKey);
+  if (seenReviewKey !== reviewResetKey) {
+    setSeenReviewKey(reviewResetKey);
     setReview(null);
+  }
+  useEffect(() => {
     allowSubmit.current = false;
-  }, [teamId, pitchId, subdivisionCode, startTime, duration, repeat, weekdays, until, extraDates, interval]);
+  }, [reviewResetKey]);
 
   function writeSeries(dates: string[], nextChoices: Record<string, SeriesChoice>) {
     if (seriesFlag.current) seriesFlag.current.value = "1";

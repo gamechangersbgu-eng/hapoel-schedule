@@ -32,6 +32,8 @@ test("the desktop schedule prints the pitch of a home game", () => {
   );
   assert.match(html, /משחק בית/);
   assert.match(html, /מגרש וסרמיל 2/);
+  assert.equal(html.includes("חובש"), false);
+  assert.equal(html.includes("נהג"), false);
 
   const empty = renderToStaticMarkup(
     createElement(ScheduleGrid, {
@@ -66,6 +68,79 @@ test("the phone schedule shows the pitch and the effective departure", () => {
     renderToStaticMarkup(createElement(GameScheduleDetail, { slot: slot({ type: "training" }) })),
     "",
   );
+});
+
+test("a manager's weekly grid names the medic and the driver, or says they are unassigned", () => {
+  const html = renderToStaticMarkup(
+    createElement(ScheduleGrid, {
+      dates: ["2026-11-29"],
+      teams: [team],
+      slots: [
+        slot({
+          type: "home_game",
+          opponent: "מכבי",
+          pitchName: "וסרמיל 1",
+          assignedMedicName: "דני כהן",
+          assignedMedicPhone: "050-1111111",
+          assignedDriverName: null,
+          assignedDriverPhone: null,
+        }),
+      ],
+      showGameStaff: true,
+      editable: false,
+    }),
+  );
+  assert.match(html, /חובש: דני כהן/);
+  assert.match(html, /050-1111111/);
+  assert.match(html, /נהג: לא שובץ/);
+  assert.equal(html.includes("href="), false);
+  assert.equal(html.includes("national"), false);
+
+  const away = renderToStaticMarkup(
+    createElement(ScheduleGrid, {
+      dates: ["2026-11-29"],
+      teams: [team],
+      slots: [
+        slot({
+          id: 2,
+          type: "away_game",
+          opponent: "הפועל חיפה",
+          assignedMedicName: null,
+          assignedDriverName: "יוסי לוי",
+          assignedDriverPhone: "050-2222222",
+        }),
+      ],
+      showGameStaff: true,
+      editable: true,
+      weekStart: "2026-11-29",
+    }),
+  );
+  assert.match(away, /חובש: לא שובץ/);
+  assert.match(away, /נהג: יוסי לוי/);
+  assert.match(away, /050-2222222/);
+  assert.match(away, /href="\/admin\?week=2026-11-29&amp;team=1&amp;date=2026-11-29"/);
+
+  const training = renderToStaticMarkup(
+    createElement(ScheduleGrid, {
+      dates: ["2026-11-29"],
+      teams: [team],
+      slots: [slot({ type: "vasermil_1", assignedMedicName: "דני כהן" })],
+      showGameStaff: true,
+    }),
+  );
+  assert.equal(training.includes("חובש"), false);
+  assert.equal(training.includes("נהג"), false);
+});
+
+test("the manager day detail keeps dark text on the light card", () => {
+  const html = renderToStaticMarkup(
+    createElement(GameScheduleDetail, {
+      slot: slot({ type: "home_game", opponent: "מכבי", pitchName: "וסרמיל 4" }),
+      tone: "on-light",
+    }),
+  );
+  assert.match(html, /dark:text-\[#1a1214\]/);
+  assert.equal(html.includes("dark:text-zinc-200"), false);
 });
 
 test("the notify-coach button posts the coach intent and does not mention WhatsApp", () => {
