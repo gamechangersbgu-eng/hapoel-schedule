@@ -36,7 +36,8 @@ const data: WeekData = {
       opponent: "מכבי",
       pitchName: "וסרמיל 2",
       assignedMedicName: "דני כהן",
-      assignedDriverName: null,
+      assignedDriverName: "יוסי לוי",
+      assignedDriverPhone: "050-2222222",
     }),
     slot({ id: 8, teamId: 2, type: "other", startTime: null, note: "להביא כדורים" }),
   ],
@@ -75,11 +76,48 @@ test("the day board keeps previous, today, next, and the pitch filter", () => {
   assert.match(html, /משחק בית/);
   assert.match(html, /נגד מכבי/);
   assert.match(html, /חובש: דני כהן/);
-  assert.match(html, /נהג: לא שובץ/);
+  assert.equal(html.includes("נהג"), false);
+  assert.equal(html.includes("יוסי לוי"), false);
   assert.match(html, /להביא כדורים/);
   assert.match(html, /dark:text-\[#1a1214\]/);
   assert.match(html, /dark:text-\[#5c0814\]/);
   assert.equal(html.includes("href="), false, "physio and coach stay read-only");
+});
+
+test("the day board shows only the driver on an away game", () => {
+  const away: WeekData = {
+    ...data,
+    slots: [
+      slot({
+        id: 9,
+        teamId: 1,
+        type: "away_game",
+        opponent: "הפועל חיפה",
+        assignedMedicName: "דני כהן",
+        assignedMedicPhone: "050-1111111",
+        assignedDriverName: null,
+      }),
+    ],
+  };
+  const html = renderToStaticMarkup(
+    createElement(AdminDayBoard, {
+      data: away,
+      teams,
+      editable: false,
+      showGameStaff: true,
+      activeDay: "2026-11-27",
+      pitchId: "all",
+      onPitchChange: noop,
+      onPrevious: noop,
+      onNext: noop,
+      onToday: noop,
+      todayCurrent: false,
+    }),
+  );
+  assert.match(html, /משחק חוץ/);
+  assert.match(html, /נהג: לא שובץ/);
+  assert.equal(html.includes("חובש"), false);
+  assert.equal(html.includes("דני כהן"), false);
 });
 
 test("an editor can open the day from the team name, and a view-only role cannot", () => {

@@ -44,13 +44,19 @@ export function assignedStaffForGame(
   };
 }
 
-/** Home and away games only. Practice games already print their free-text medic. */
-export function gameStaffLines(slot: StaffSlot): [StaffLine, StaffLine] | null {
-  if (slot.type !== "home_game" && slot.type !== "away_game") return null;
-  return [
-    { role: "חובש", name: trimmed(slot.assignedMedicName), phone: trimmed(slot.assignedMedicPhone) },
-    { role: "נהג", name: trimmed(slot.assignedDriverName), phone: trimmed(slot.assignedDriverPhone) },
-  ];
+/**
+ * The one staff line for a league game.
+ * Home games show the medic only. Away games show the driver only.
+ * Practice games already print their free-text medic.
+ */
+export function gameStaffLines(slot: StaffSlot): StaffLine | null {
+  if (slot.type === "home_game") {
+    return { role: "חובש", name: trimmed(slot.assignedMedicName), phone: trimmed(slot.assignedMedicPhone) };
+  }
+  if (slot.type === "away_game") {
+    return { role: "נהג", name: trimmed(slot.assignedDriverName), phone: trimmed(slot.assignedDriverPhone) };
+  }
+  return null;
 }
 
 export function staffLineText(line: StaffLine): string {
@@ -58,9 +64,9 @@ export function staffLineText(line: StaffLine): string {
   return `${line.role}: ${person || "לא שובץ"}`;
 }
 
-/** One string for labels and screen readers, e.g. "חובש: דני · נהג: לא שובץ". */
+/** One string for labels and screen readers, e.g. "חובש: דני" or "נהג: לא שובץ". */
 export function gameStaffText(slot: StaffSlot): string | null {
-  const lines = gameStaffLines(slot);
-  if (!lines) return null;
-  return lines.map(staffLineText).join(" · ");
+  const line = gameStaffLines(slot);
+  if (!line) return null;
+  return staffLineText(line);
 }

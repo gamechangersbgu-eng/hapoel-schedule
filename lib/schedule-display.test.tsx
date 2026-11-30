@@ -70,7 +70,7 @@ test("the phone schedule shows the pitch and the effective departure", () => {
   );
 });
 
-test("a manager's weekly grid names the medic and the driver, or says they are unassigned", () => {
+test("a manager's weekly grid names the medic on a home game and the driver on an away game", () => {
   const html = renderToStaticMarkup(
     createElement(ScheduleGrid, {
       dates: ["2026-11-29"],
@@ -80,19 +80,19 @@ test("a manager's weekly grid names the medic and the driver, or says they are u
           type: "home_game",
           opponent: "מכבי",
           pitchName: "וסרמיל 1",
-          assignedMedicName: "דני כהן",
-          assignedMedicPhone: "050-1111111",
-          assignedDriverName: null,
-          assignedDriverPhone: null,
+          assignedMedicName: null,
+          assignedMedicPhone: null,
+          assignedDriverName: "יוסי לוי",
+          assignedDriverPhone: "050-2222222",
         }),
       ],
       showGameStaff: true,
       editable: false,
     }),
   );
-  assert.match(html, /חובש: דני כהן/);
-  assert.match(html, /050-1111111/);
-  assert.match(html, /נהג: לא שובץ/);
+  assert.match(html, /חובש: לא שובץ/);
+  assert.equal(html.includes("נהג"), false);
+  assert.equal(html.includes("יוסי לוי"), false);
   assert.equal(html.includes("href="), false);
   assert.equal(html.includes("national"), false);
 
@@ -105,9 +105,9 @@ test("a manager's weekly grid names the medic and the driver, or says they are u
           id: 2,
           type: "away_game",
           opponent: "הפועל חיפה",
-          assignedMedicName: null,
-          assignedDriverName: "יוסי לוי",
-          assignedDriverPhone: "050-2222222",
+          assignedMedicName: "דני כהן",
+          assignedMedicPhone: "050-1111111",
+          assignedDriverName: null,
         }),
       ],
       showGameStaff: true,
@@ -115,9 +115,9 @@ test("a manager's weekly grid names the medic and the driver, or says they are u
       weekStart: "2026-11-29",
     }),
   );
-  assert.match(away, /חובש: לא שובץ/);
-  assert.match(away, /נהג: יוסי לוי/);
-  assert.match(away, /050-2222222/);
+  assert.match(away, /נהג: לא שובץ/);
+  assert.equal(away.includes("חובש"), false);
+  assert.equal(away.includes("דני כהן"), false);
   assert.match(away, /href="\/admin\?week=2026-11-29&amp;team=1&amp;date=2026-11-29"/);
 
   const training = renderToStaticMarkup(

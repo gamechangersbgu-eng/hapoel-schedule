@@ -29,20 +29,31 @@ test("assigned staff is the bank name and phone, and a missing id stays empty", 
   });
 });
 
-test("league games always name a medic and a driver, and other slots stay quiet", () => {
-  const lines = gameStaffLines({
+test("a home game names only the medic, and an away game names only the driver", () => {
+  const away = gameStaffLines({
     type: "away_game",
-    assignedMedicName: null,
+    assignedMedicName: "דני כהן",
+    assignedMedicPhone: "050-1111111",
     assignedDriverName: "יוסי לוי",
     assignedDriverPhone: "050-2222222",
   });
-  assert.ok(lines);
-  assert.equal(staffLineText(lines[0]), "חובש: לא שובץ");
-  assert.equal(staffLineText(lines[1]), "נהג: יוסי לוי 050-2222222");
-  assert.equal(
-    gameStaffText({ type: "home_game", assignedMedicName: "דני כהן", assignedMedicPhone: "050-1111111" }),
-    "חובש: דני כהן 050-1111111 · נהג: לא שובץ",
-  );
+  assert.ok(away);
+  assert.equal(away.role, "נהג");
+  assert.equal(staffLineText(away), "נהג: יוסי לוי 050-2222222");
+  assert.equal(staffLineText(away).includes("חובש"), false);
+
+  const home = gameStaffLines({
+    type: "home_game",
+    assignedMedicName: "דני כהן",
+    assignedMedicPhone: "050-1111111",
+    assignedDriverName: "יוסי לוי",
+    assignedDriverPhone: "050-2222222",
+  });
+  assert.ok(home);
+  assert.equal(home.role, "חובש");
+  assert.equal(gameStaffText({ type: "home_game", assignedMedicName: "דני כהן", assignedMedicPhone: "050-1111111", assignedDriverName: "יוסי לוי" }), "חובש: דני כהן 050-1111111");
+  assert.equal(gameStaffText({ type: "home_game" }), "חובש: לא שובץ");
+  assert.equal(gameStaffText({ type: "away_game" }), "נהג: לא שובץ");
 
   assert.equal(gameStaffLines({ type: "practice_game", assignedMedicName: "יוסי" }), null);
   assert.equal(gameStaffLines({ type: "vasermil_1" }), null);
