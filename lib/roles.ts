@@ -1,8 +1,12 @@
 // Who can sign in and what each role may open. No server imports, so tests can use it.
 //
 // owner / admin: club managers (as before) — the whole management area.
-// physio: the injury list (full details) and the physio treatment schedule. No schedule editing.
-// coach: only the injury status of the players assigned to them (players.coach_staff_id). No details.
+//   Trainings (pitch sessions, off-site, camps) stay owner-only.
+// physio: the weekly schedule (view only), the injury list (full details), and the physio
+//   treatment schedule. No schedule editing.
+// coach: the weekly schedule (view only), and the injury status of the players assigned
+//   to them (players.coach_staff_id). No injury details, no schedule editing.
+// Fitness coach (מאמן כושר) is a flag on the user, not a login role. See isFitnessCoach.
 
 export const USER_ROLES = ["owner", "admin", "physio", "coach"] as const;
 export type UserRole = (typeof USER_ROLES)[number];
@@ -64,9 +68,53 @@ export function canEditInjuries(role: UserRole) {
   return isManager(role) || role === "physio";
 }
 
-/** First screen after sign-in, and where a page sends a role it does not serve. */
+/** Weekly schedule in the management area. Default page after כניסת מנהל. */
+export const SCHEDULE_PATH = "/admin";
+
+/**
+ * First screen after sign-in, and where a page sends a role it does not serve.
+ * Every manager-login role lands on the weekly schedule. Role screens stay in the nav.
+ */
 export function homePathForRole(role: UserRole) {
-  if (role === "physio") return "/admin/physio";
-  if (role === "coach") return "/admin/injuries";
-  return "/admin";
+  switch (role) {
+    case "owner":
+    case "admin":
+    case "physio":
+    case "coach":
+      return SCHEDULE_PATH;
+  }
+}
+
+/**
+ * Destination after a successful manager login.
+ * A forced password change wins. An explicit /admin deep link is kept.
+ * With no deep link, every role opens the weekly schedule.
+ */
+export function pathAfterLogin(
+  role: UserRole,
+  options?: { next?: string | null; mustChangePassword?: boolean },
+) {
+  if (options?.mustChangePassword) return "/admin/account?first=1";
+  const next = options?.next ?? "";
+  if (next.startsWith("/admin")) return next;
+  return homePathForRole(role);
+}
+
+/** Every manager-login role may open the weekly schedule. Editing is separate. */
+export function canViewSchedule(role: UserRole) {
+  switch (role) {
+    case "owner":
+    case "admin":
+    case "physio":
+    case "coach":
+      return true;
+  }
+}
+
+/**
+ * Edit controls on the weekly schedule (games, days off, notes).
+ * Physio and coach are view-only. Trainings stay behind canScheduleTrainings.
+ */
+export function canEditSchedule(role: UserRole) {
+  return isManager(role);
 }

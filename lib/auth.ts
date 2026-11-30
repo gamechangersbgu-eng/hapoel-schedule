@@ -58,8 +58,9 @@ export async function requireUser(options?: { allowPasswordChange?: boolean }) {
 }
 
 /**
- * Use at the top of every management page and every action that changes the schedule.
- * Only managers (owner / admin). A physio or coach is sent to their own screen.
+ * Management pages and actions that change club data.
+ * Only managers (owner / admin). A physio or coach is sent to the weekly schedule.
+ * The schedule page itself uses requireUser, so every role can view it.
  */
 export async function requireAdmin(options?: { allowPasswordChange?: boolean }) {
   const user = await requireUser(options);

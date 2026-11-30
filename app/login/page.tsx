@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { adminUsers, db } from "@/lib/db";
 import { ClubLogo } from "@/components/ClubLogo";
 import { getCurrentAdmin } from "@/lib/auth";
+import { pathAfterLogin } from "@/lib/roles";
 import { loginAction, setupOwnerAction } from "@/app/login/actions";
 
 export const dynamic = "force-dynamic";
@@ -17,7 +18,8 @@ const label = "flex flex-col gap-1 text-sm font-bold";
 
 export default async function LoginPage({ searchParams }: Props) {
   const { error, next } = await searchParams;
-  if (await getCurrentAdmin()) redirect(next?.startsWith("/admin") ? next : "/admin");
+  const signedIn = await getCurrentAdmin();
+  if (signedIn) redirect(pathAfterLogin(signedIn.role, { next, mustChangePassword: signedIn.mustChangePassword }));
   const [{ value: users }] = await db.select({ value: count() }).from(adminUsers);
   const setup = users === 0;
 

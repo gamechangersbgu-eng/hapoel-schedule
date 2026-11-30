@@ -1,40 +1,9 @@
 import Link from "next/link";
+import { adminNavItems } from "@/lib/admin-nav";
 import { getCurrentAdmin } from "@/lib/auth";
 import { hasApproverCapability, isManager, type UserRole } from "@/lib/roles";
 import { countPendingRoomRequests } from "@/lib/rooms/room-requests-db";
 import { getVisibleMaintenanceCount } from "@/services/notifications/maintenance";
-
-type Item = { href: string; label: string };
-
-const MANAGER_ITEMS: Item[] = [
-  { href: "/admin", label: "ניהול תכנית אימונים" },
-  { href: "/admin/pitches", label: "לוח שיבוץ מגרשים" },
-  { href: "/admin/games", label: "משחקים" },
-  { href: "/admin/coaches", label: "מאמנים" },
-  { href: "/admin/players", label: "שחקנים ומאמנים" },
-  { href: "/admin/injuries", label: "מעקב פצועים" },
-  { href: "/admin/physio", label: "טיפולי פיזיו" },
-  { href: "/admin/gym", label: "חדר כושר" },
-  { href: "/admin/video", label: "כיתת וידאו" },
-  { href: "/admin/banks", label: "חובשים, נהגים וערים" },
-  { href: "/admin/history", label: "היסטוריית שינויים" },
-  { href: "/admin/maintenance", label: "כיסוח וסימון" },
-];
-
-const PHYSIO_ITEMS: Item[] = [
-  { href: "/admin/physio", label: "טיפולי פיזיו" },
-  { href: "/admin/injuries", label: "מעקב פצועים" },
-];
-
-const COACH_ITEMS: Item[] = [{ href: "/admin/injuries", label: "הפצועים שלי" }];
-
-function itemsFor(role: UserRole, isFitnessCoach: boolean) {
-  const base = role === "physio" ? PHYSIO_ITEMS : role === "coach" ? COACH_ITEMS : MANAGER_ITEMS;
-  if (isFitnessCoach && !isManager(role) && !base.some((item) => item.href === "/admin/gym")) {
-    return [...base, { href: "/admin/gym", label: "חדר כושר" }];
-  }
-  return base;
-}
 
 /** Tabs between the management screens. `current` is the active screen's path; `role` decides which tabs show. */
 export async function AdminNav({ current, role: roleProp = "admin" }: { current: string; role?: UserRole }) {
@@ -53,7 +22,7 @@ export async function AdminNav({ current, role: roleProp = "admin" }: { current:
     <>
       <nav aria-label="מסכי ניהול" className="no-print border-b border-black/10 bg-white">
         <div className="mx-auto flex max-w-[1400px] gap-1 overflow-x-auto px-3">
-          {itemsFor(role, isFitnessCoach).map((item) => {
+          {adminNavItems(role, isFitnessCoach).map((item) => {
             const active = item.href === current;
             const pendingCount = pendingFor(item.href);
             return (
