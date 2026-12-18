@@ -3,6 +3,7 @@ import { AppHeader } from "@/components/AppHeader";
 import { ScheduleView } from "@/components/ScheduleView";
 import { ScheduleLiveRefresh } from "@/components/ScheduleLiveRefresh";
 import { getWeekData } from "@/lib/schedule";
+import { SCHEDULE_LIVE_REFRESH_MS } from "@/lib/schedule-refresh";
 import { getScheduleRevision } from "@/lib/schedule-revision";
 
 export const dynamic = "force-dynamic";
@@ -20,7 +21,7 @@ export default async function HomePage({ searchParams }: HomeProps) {
 
   return (
     <div className="min-h-full">
-      <ScheduleLiveRefresh initialVersion={revision.version} />
+      <ScheduleLiveRefresh initialVersion={revision.version} intervalMs={SCHEDULE_LIVE_REFRESH_MS} />
       <AppHeader
         clubName={data.clubName}
         weekNumber={data.weekNumber}

@@ -2,19 +2,23 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
+import { pollScheduleRevision, SCHEDULE_LIVE_REFRESH_MS } from "@/lib/schedule-refresh";
+import { browserIntervalClock, startVisibilityInterval } from "@/lib/visibility-interval";
 
 type ScheduleLiveRefreshProps = {
   initialVersion: number;
-  /** Poll interval in ms (default 45s for kiosk/TV). */
+  /** Poll interval in ms while the tab is visible. Hidden tabs do not poll. */
   intervalMs?: number;
 };
 
 /**
- * Polls schedule revision and refreshes server data when scraper/admin/sync bumps version.
+ * Polls the schedule revision and refreshes server data when it increases.
+ * The timer pauses while the document is hidden. Showing the page checks once
+ * immediately, then waits for another full interval.
  */
 export function ScheduleLiveRefresh({
   initialVersion,
-  intervalMs = 45_000,
+  intervalMs = SCHEDULE_LIVE_REFRESH_MS,
 }: ScheduleLiveRefreshProps) {
   const router = useRouter();
   const versionRef = useRef(initialVersion);
@@ -26,24 +30,26 @@ export function ScheduleLiveRefresh({
   useEffect(() => {
     let cancelled = false;
 
-    async function tick() {
-      try {
-        const res = await fetch("/api/schedule/revision", { cache: "no-store" });
-        if (!res.ok || cancelled) return;
-        const body = (await res.json()) as { version: number };
-        if (body.version > versionRef.current) {
-          versionRef.current = body.version;
-          router.refresh();
-        }
-      } catch {
-        // ignore transient network errors on kiosk
-      }
-    }
+    const stop = startVisibilityInterval({
+      intervalMs,
+      source: document,
+      clock: browserIntervalClock(),
+      onTick: async () => {
+        const outcome = await pollScheduleRevision(versionRef.current, async () => {
+          const res = await fetch("/api/schedule/revision", { cache: "no-store" });
+          if (!res.ok) return { ok: false, version: versionRef.current };
+          const body = (await res.json()) as { version: number };
+          return { ok: true, version: body.version };
+        });
+        if (cancelled || !outcome.refresh) return;
+        versionRef.current = outcome.version;
+        router.refresh();
+      },
+    });
 
-    const id = window.setInterval(tick, intervalMs);
     return () => {
       cancelled = true;
-      window.clearInterval(id);
+      stop();
     };
   }, [router, intervalMs]);
 
