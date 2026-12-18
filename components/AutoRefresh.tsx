@@ -2,13 +2,21 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { TV_AUTO_REFRESH_SECONDS } from "@/lib/schedule-refresh";
+import { browserIntervalClock, startVisibilityInterval } from "@/lib/visibility-interval";
 
-/** Re-fetches the server data every `seconds` (used by the TV screen, which nobody touches). */
-export function AutoRefresh({ seconds = 60 }: { seconds?: number }) {
+/** Re-fetches server data every `seconds` while the tab is visible. Hidden tabs wait. */
+export function AutoRefresh({ seconds = TV_AUTO_REFRESH_SECONDS }: { seconds?: number }) {
   const router = useRouter();
   useEffect(() => {
-    const timer = window.setInterval(() => router.refresh(), seconds * 1000);
-    return () => window.clearInterval(timer);
+    return startVisibilityInterval({
+      intervalMs: seconds * 1000,
+      source: document,
+      clock: browserIntervalClock(),
+      onTick: () => {
+        router.refresh();
+      },
+    });
   }, [router, seconds]);
   return null;
 }
